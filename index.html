@@ -1,324 +1,308 @@
 <!DOCTYPE html>
 <!-- ============================================================
-     index.html —— 《新媒体交互设计》第 2 次作业：3D 交互「个人博客」首页
+     index.html —— 《新媒体交互设计》作业 2：3D 交互「个人档案」首页
      作者：白名睿（2025106140） 西北大学新闻传播学院
-     结构：canvas 3D 舞台 → header 导航 → main（刊头 / 文章流 / 文章详情卡）→ footer
-     说明：与作业 3 的传统静态博客共用同一批文章；3D 场景只作为视觉氛围，
-           中央为几何雕塑，不含任何人物形象；分类切换会联动场景配色。
+     结构：canvas 3D 舞台 → header 导航 → main（刊头 / 板块面板 / 形象照）→ footer
+     说明：与作业 3 共用同一套自我介绍内容；3D 场景只作视觉氛围，
+           中央为几何雕塑（无任何 3D 人物形象），形象照是 2D 图片；
+           四个板块切换会联动场景配色与背景大字。
      ============================================================ -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="见字如面 · 白名睿的 3D 交互博客首页：文章流、分类联动与可拖拽的 3D 几何场景。">
-<title>见字如面 · 3D 博客首页 | 白名睿</title>
+<meta name="description" content="白名睿的 3D 交互个人档案：形象照、爱好、履历成就与游戏段位，可拖拽旋转的几何场景。">
+<title>白名睿 · 3D 个人档案 | 2025106140</title>
 <style>
   /* ========== 1. 全局变量与基础 ========== */
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  :root { --bg: #17131a; --ink: #f4efe6; --muted: rgba(244,239,230,.62);
-          --panel: rgba(22,20,26,.80); --line: rgba(255,255,255,.14);
-          --accent: #f97316; /* 由 JS 按分类切换 */ }
+  :root { --bg: #0b1016; --ink: #eaf2f8; --muted: #93a6b8; --dim: #61778c;
+          --panel: rgba(14,21,30,.88); --line: rgba(140,180,210,.18);
+          --line2: rgba(140,180,210,.34);
+          --accent: #5ad1e6; /* 由 JS 按板块切换 */
+          --mono: "Consolas", "SFMono-Regular", ui-monospace, monospace; }
   html, body { height: 100%; overflow: hidden; background: var(--bg);
-    font-family: "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink); }
-  body { transition: background .6s cubic-bezier(.4,0,.2,1); }
-  a { color: var(--accent); text-decoration: none; transition: opacity .2s; }
-  a:hover { opacity: .75; }
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: var(--ink); }
+  body { transition: background .55s cubic-bezier(.4,0,.2,1); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img { display: block; max-width: 100%; }
 
   /* ========== 2. 3D 舞台与背景大字 ========== */
   canvas#stage { position: fixed; inset: 0; z-index: 1; display: block; }
   #ghost { position: fixed; inset: 0; z-index: 2; display: flex;
     align-items: center; justify-content: center; pointer-events: none; }
   #ghost span { font-family: Arial Black, Arial, sans-serif; font-weight: 900;
-    font-size: clamp(110px, 16vw, 280px); letter-spacing: .04em; white-space: nowrap;
-    color: rgba(255,255,255,.05); transform: translateY(-5%); }
+    font-size: clamp(110px, 15vw, 260px); letter-spacing: .05em; white-space: nowrap;
+    color: rgba(255,255,255,.045); transform: translateY(-6%); }
 
   /* ========== 3. 顶部导航 ========== */
-  #top { position: fixed; top: 0; left: 0; right: 0; z-index: 8;
+  #top { position: fixed; top: 0; left: 0; right: 0; z-index: 10;
     display: flex; align-items: center; justify-content: space-between; gap: 20px;
-    padding: 22px 40px; }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--accent);
-    display: flex; align-items: center; justify-content: center; font-weight: 900;
-    color: #17131a; font-size: 18px; transition: background .6s; }
-  .brand b { display: block; font-size: 15px; letter-spacing: .22em; }
-  .brand small { display: block; font-size: 10px; letter-spacing: .26em; color: var(--muted); }
-  #top nav { display: flex; gap: 4px; }
-  #top nav a { color: var(--muted); font-size: 13px; letter-spacing: .16em;
-    padding: 8px 14px; border-radius: 999px; }
-  #top nav a:hover { color: var(--ink); background: rgba(255,255,255,.08); opacity: 1; }
-  #top .tools { display: flex; align-items: center; gap: 10px; }
-  .pill { border: 1px solid var(--line); background: var(--panel); color: var(--ink);
-    border-radius: 999px; padding: 9px 18px; font-size: 12px; letter-spacing: .14em;
+    padding: 20px 40px; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent);
+    display: grid; place-items: center; font-weight: 900; color: #07131a; font-size: 17px;
+    transition: background .55s; box-shadow: 0 0 22px rgba(90,209,230,.25); }
+  .brand b { display: block; font-size: 14px; letter-spacing: .2em; }
+  .brand small { display: block; font: 10px/1.4 var(--mono); letter-spacing: .2em; color: var(--muted); }
+  #top nav { display: flex; gap: 3px; }
+  #top nav a { color: var(--muted); font-size: 12.5px; letter-spacing: .1em;
+    padding: 8px 13px; border-radius: 999px; }
+  #top nav a:hover { color: var(--ink); background: rgba(255,255,255,.07); text-decoration: none; }
+  .pill { border: 1px solid var(--line2); background: var(--panel); color: var(--ink);
+    border-radius: 999px; padding: 8px 16px; font-size: 12px; letter-spacing: .1em;
     cursor: pointer; font-family: inherit; }
   .pill:hover { border-color: var(--accent); color: var(--accent); }
 
   /* ========== 4. 左上刊头 ========== */
-  /* 刊头加一层向右淡出的暗底与文字阴影，保证 3D 几何体飘过时依然可读 */
-  #intro { position: fixed; top: 104px; left: 40px; z-index: 6; width: 460px;
-    padding: 16px 26px 18px 16px; margin-left: -16px; border-radius: 16px;
-    background: rgba(23,19,26,.86); text-shadow: 0 2px 14px rgba(0,0,0,.8); }
-  #intro .kicker { color: var(--accent); font-size: 12px; letter-spacing: .42em;
-    font-weight: 700; margin-bottom: 16px; transition: color .6s; }
-  #intro h1 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.3;
-    letter-spacing: .04em; margin-bottom: 12px; }
-  #intro h1 em { font-style: normal; color: var(--accent); transition: color .6s; }
-  #intro .lede { color: var(--muted); font-size: 14px; line-height: 1.9; max-width: 400px; }
+  #intro { position: fixed; top: 104px; left: 40px; z-index: 7; width: 420px; }
+  #intro .kicker { font: 11px/1.6 var(--mono); letter-spacing: .24em; color: var(--accent);
+    margin-bottom: 14px; }
+  #intro h1 { font-size: clamp(40px, 4.4vw, 62px); line-height: 1.08;
+    letter-spacing: .05em; font-weight: 900; margin-bottom: 8px; }
+  #intro h1 em { font-style: normal; color: var(--accent); }
+  #intro .pinyin { font: 10px/1.6 var(--mono); letter-spacing: .32em; color: var(--dim);
+    margin-bottom: 16px; }
+  #intro .lede { color: var(--muted); font-size: 13.5px; line-height: 1.95;
+    max-width: 390px; text-shadow: 0 2px 12px rgba(0,0,0,.9); }
 
-  /* ========== 5. 文章流面板（分类筛选） ========== */
-  #feed { position: fixed; left: 40px; top: 296px; z-index: 7; width: 440px;
-    max-height: calc(100vh - 380px); display: flex; flex-direction: column;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
-    backdrop-filter: blur(14px); overflow: hidden;
-    text-shadow: 0 2px 10px rgba(0,0,0,.85); }
-  #feed .fhead { display: flex; align-items: baseline; justify-content: space-between;
-    padding: 18px 22px 12px; border-bottom: 1px solid var(--line); }
-  #feed .fhead h2 { font-size: 16px; letter-spacing: .18em; font-weight: 600; }
-  #feed .fhead span { font-size: 12px; color: var(--muted); letter-spacing: .12em; }
-  #cats { display: flex; gap: 7px; flex-wrap: wrap; padding: 14px 22px 10px; }
-  #cats button { border: 1px solid var(--line); background: transparent; color: var(--muted);
-    border-radius: 999px; padding: 5px 13px; font-size: 12px; letter-spacing: .08em;
-    cursor: pointer; font-family: inherit; }
-  #cats button:hover { color: var(--ink); border-color: rgba(255,255,255,.35); }
-  #cats button.on { background: var(--accent); border-color: var(--accent);
-    color: #17131a; font-weight: 700; transition: background .6s, border-color .6s; }
-  #postList { list-style: none; overflow-y: auto; padding: 4px 12px 14px; }
-  #postList li { border-bottom: 1px solid rgba(255,255,255,.08); }
-  #postList li:last-child { border-bottom: none; }
-  #postList button { width: 100%; text-align: left; background: transparent; border: none;
-    color: var(--ink); cursor: pointer; padding: 12px 10px; font-family: inherit;
-    border-radius: 10px; transition: background .2s; }
-  #postList button:hover { background: rgba(255,255,255,.06); }
-  #postList li.on button { background: rgba(255,255,255,.09); }
-  #postList .row { display: flex; align-items: baseline; gap: 10px; }
-  #postList .dt { color: var(--accent); font-size: 11px; letter-spacing: .1em;
-    flex: none; transition: color .6s; }
-  #postList .tt { font-size: 14px; line-height: 1.5; }
-  #postList .cc { color: var(--muted); font-size: 11px; letter-spacing: .1em; margin-top: 3px; }
+  /* ========== 5. 板块面板 ========== */
+  #panel { position: fixed; left: 40px; top: 336px; z-index: 7; width: 440px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    backdrop-filter: blur(16px); overflow: hidden; }
+  #tabs { display: flex; gap: 4px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+  #tabs button { flex: 1; border: 1px solid var(--line); background: transparent;
+    color: var(--muted); border-radius: 8px; padding: 8px 4px; font-size: 12px;
+    letter-spacing: .06em; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  #tabs button:hover { color: var(--ink); border-color: var(--line2); }
+  #tabs button.on { background: var(--accent); border-color: var(--accent);
+    color: #07131a; font-weight: 700; }
+  #pbody { padding: 18px 22px 20px; max-height: min(38vh, 320px); overflow-y: auto; }
+  #pbody .p-title { font: 10px/1.5 var(--mono); letter-spacing: .22em;
+    color: var(--accent); margin-bottom: 14px; }
+  #pbody p.txt { font-size: 13px; color: var(--muted); line-height: 1.95; margin-bottom: 10px; }
+  #pbody .kv { display: grid; grid-template-columns: 62px minmax(0,1fr); gap: 6px 10px;
+    font-size: 12px; margin-top: 12px; }
+  #pbody .kv dt { color: var(--dim); }
+  #pbody .kv dd { color: var(--ink); }
+  #pbody .item { display: flex; gap: 12px; align-items: flex-start;
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+  #pbody .item:last-child { border-bottom: 0; }
+  #pbody .item .n { font: 10px/1.6 var(--mono); color: var(--accent); min-width: 20px; }
+  #pbody .item b { display: block; font-size: 13px; font-weight: 700; line-height: 1.5; }
+  #pbody .item span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  #pbody .go { display: inline-block; margin-top: 14px; font-size: 12px;
+    letter-spacing: .08em; font-weight: 700; border-bottom: 1px solid var(--accent);
+    padding-bottom: 3px; }
+  #pbody .go:hover { text-decoration: none; opacity: .8; }
 
-  /* ========== 6. 右侧文章详情卡 ========== */
-  #detail { position: fixed; right: 40px; top: 232px; z-index: 7; width: 320px;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
-    backdrop-filter: blur(14px); padding: 26px 24px; }
-  #detail .kicker { color: var(--accent); font-size: 11px; letter-spacing: .34em;
-    font-weight: 700; margin-bottom: 14px; transition: color .6s; }
-  #detail h2 { font-size: 22px; line-height: 1.45; letter-spacing: .03em; margin-bottom: 14px; }
-  #detail p { color: var(--muted); font-size: 13.5px; line-height: 1.85; margin-bottom: 18px; }
-  #detail .tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 22px; }
-  #detail .tags span { font-size: 11px; color: var(--muted); border: 1px solid var(--line);
-    border-radius: 999px; padding: 3px 10px; }
-  #detail .go { display: inline-flex; align-items: center; gap: 8px; font-size: 13px;
-    letter-spacing: .12em; font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--accent);
-    padding-bottom: 3px; transition: color .6s, border-color .6s; }
-  #detail .go:hover { opacity: 1; gap: 14px; }
+  /* ========== 6. 右侧形象照（2D 图片卡片，非 3D 人物） ========== */
+  /* 不透明卡片底隔断 3D 场景，避免几何体/光晕透过透明区干扰人物 */
+  #portrait { position: fixed; right: 40px; top: 128px; z-index: 6; width: 326px; margin: 0;
+    padding: 14px 16px 12px; border: 1px solid var(--line2); border-radius: 14px;
+    isolation: isolate;
+    background: linear-gradient(165deg, rgba(20,31,44,.98), rgba(10,15,21,.99));
+    box-shadow: 0 24px 64px rgba(0,0,0,.6); }
+  #portrait::before { content: ""; position: absolute; inset: 0; border-radius: 14px;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 28%, rgba(90,209,230,.10), transparent 65%); }
+  #portrait::after { content: ""; position: absolute; top: -1px; left: -1px;
+    width: 20px; height: 20px; border: 2px solid var(--accent);
+    border-right: 0; border-bottom: 0; border-radius: 14px 0 0 0; pointer-events: none; }
+  #portrait .corner { position: absolute; bottom: -1px; right: -1px; width: 20px; height: 20px;
+    border: 2px solid var(--accent); border-left: 0; border-top: 0;
+    border-radius: 0 0 14px 0; pointer-events: none; }
+  #portrait img { width: 100%; position: relative; }
+  /* 编号与说明放在图片下方，避免横压在人物脸上 */
+  #portrait .p-label { display: block; margin-top: 8px;
+    font: 10px/1.5 var(--mono); letter-spacing: .12em; color: var(--accent); }
+  #portrait figcaption { display: block; margin-top: 2px;
+    font: 9.5px/1.5 var(--mono); letter-spacing: .18em; color: var(--dim); }
 
-  /* ========== 7. 底部信息与 CTA ========== */
-  #foot { position: fixed; left: 40px; right: 40px; bottom: 24px; z-index: 8;
-    display: flex; align-items: center; justify-content: space-between; gap: 20px;
-    font-size: 12px; color: var(--muted); letter-spacing: .12em;
-    text-shadow: 0 2px 10px rgba(0,0,0,.95); }
-  #foot .cta { display: inline-flex; align-items: center; gap: 10px; color: var(--ink);
-    font-size: 14px; font-weight: 700; letter-spacing: .1em; }
-  #foot .cta .arr { color: var(--accent); font-size: 20px; transition: color .6s, transform .25s; }
-  #foot .cta:hover { opacity: 1; }
-  #foot .cta:hover .arr { transform: translateX(6px); }
-  #hint { position: fixed; right: 40px; bottom: 70px; z-index: 6;
-    font-size: 11px; color: rgba(244,239,230,.46); letter-spacing: .14em;
-    text-shadow: 0 2px 10px rgba(0,0,0,.95); }
+  /* ========== 7. 底部数据条与 CTA ========== */
+  #foot { position: fixed; left: 40px; right: 40px; bottom: 22px; z-index: 9;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  #stats { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 12px;
+    overflow: hidden; background: var(--panel); backdrop-filter: blur(12px); }
+  #stats div { padding: 11px 20px; border-right: 1px solid var(--line); }
+  #stats div:last-child { border-right: 0; }
+  #stats b { font: 700 20px/1 var(--mono); color: var(--accent); }
+  #stats b em { font-style: normal; font-size: 11px; color: var(--muted); margin-left: 2px; }
+  #stats span { display: block; font-size: 10.5px; color: var(--muted);
+    letter-spacing: .08em; margin-top: 4px; }
+  #foot .cta { display: inline-flex; align-items: center; gap: 9px; font-size: 13px;
+    font-weight: 700; letter-spacing: .08em; color: var(--ink);
+    text-shadow: 0 2px 10px rgba(0,0,0,.9); }
+  #foot .cta .arr { color: var(--accent); font-size: 19px; }
+  #foot .cta:hover { text-decoration: none; }
+  #hint { position: fixed; right: 40px; bottom: 78px; z-index: 6;
+    font: 10px/1.6 var(--mono); letter-spacing: .12em; color: rgba(234,242,248,.42); }
 
-  /* ========== 8. 进场动画与响应式 ========== */
-  #intro, #feed, #detail, #top, #foot { animation: rise .9s cubic-bezier(.2,.7,.2,1) both; }
-  @keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; } }
-  @media (max-width: 1080px) {
-    #intro { width: 380px; }
-    #feed { width: 380px; }
-    #detail { width: 280px; right: 24px; }
+  /* ========== 8. 响应式 ========== */
+  /* 不做进场淡入：页面加载/无头截图时若停在动画中间，卡片会半透明，
+     导致 3D 几何体透上来、文字发虚。静态呈现更稳。 */
+  @media (max-width: 1120px) {
+    #intro, #panel { width: 360px; }
+    #portrait { width: 280px; right: 24px; }
+    #top { padding: 16px 24px; }
+    #intro, #panel, #foot { left: 24px; }
+    #foot { right: 24px; }
   }
   @media (max-width: 860px) {
-    /* 窄屏改为正常文档流：面板不再固定定位，避免相互压叠 */
+    /* 窄屏：面板改成正常文档流，避免固定定位互相压叠 */
     html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
-    #top { position: relative; padding: 16px 20px; flex-wrap: wrap; }
-    #top nav { order: 3; width: 100%; justify-content: center; }
-    #intro, #feed, #detail, #foot, #hint { position: relative; left: auto; right: auto;
-      top: auto; bottom: auto; width: auto; max-height: none; margin: 0 20px 18px;
-      background: rgba(23,19,26,.93); }
-    #intro { margin-top: 22px; }
-    #feed { padding-bottom: 8px; }
-    #postList { max-height: none; overflow: visible; }
-    #detail { margin-top: 4px; }
-    #foot { flex-direction: column; align-items: flex-start; gap: 10px;
-      margin-bottom: 30px; background: transparent; }
-    #hint { background: transparent; margin-bottom: 10px; }
-    #ghost span { font-size: 30vw; }
-    /* 3D 线条压低，保证窄屏正文对比度 */
-    canvas#stage { opacity: .26; }
-    main { padding-bottom: 8px; }
+    #top { position: relative; padding: 14px 20px; flex-wrap: wrap; }
+    #top nav { order: 3; width: 100%; justify-content: space-between; }
+    #intro, #panel, #portrait, #foot, #hint { position: relative; left: auto; right: auto;
+      top: auto; bottom: auto; width: auto; max-height: none; margin: 0 20px 18px; }
+    #intro { margin-top: 24px; }
+    #panel { max-height: none; }
+    #pbody { max-height: none; }
+    #portrait { max-width: 340px; margin: 0 auto 22px; }
+    #foot { flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: 30px; }
+    #stats { flex-wrap: wrap; }
+    #hint { margin-bottom: 8px; }
+    #ghost span { font-size: 28vw; }
+    canvas#stage { opacity: .30; }
   }
 </style>
 </head>
 <body>
-  <!-- Three.js 3D 舞台：几何雕塑 / 漂浮几何体 / 粒子星尘 -->
+  <!-- Three.js 3D 舞台：中央几何雕塑 / 漂浮几何体 / 粒子星尘，无人物形象 -->
   <canvas id="stage"></canvas>
-  <div id="ghost"><span id="ghostTxt">JOURNAL</span></div>
+  <div id="ghost"><span id="ghostTxt">ABOUT</span></div>
 
-  <!-- 顶部导航 -->
+  <!-- 顶部导航：互通到作业 3 的传统静态主页 -->
   <header id="top">
     <div class="brand"><div class="logo">白</div>
-      <div><b>见字如面</b><small>BAI MINGRUI · JOURNAL</small></div></div>
+      <div><b>白名睿</b><small>BAI MINGRUI · NWU</small></div></div>
     <nav aria-label="站内导航">
-      <a href="#feed">最新文章</a>
-      <a href="https://bai1971.github.io/assignment3/2025106140%E7%99%BD%E5%90%8D%E7%9D%BF/index01.html" target="_blank" rel="noopener">归档</a>
-      <a href="https://bai1971.github.io/assignment3/2025106140%E7%99%BD%E5%90%8D%E7%9D%BF/index02.html" target="_blank" rel="noopener">关于</a>
-      <a href="https://bai1971.github.io/assignment3/feed.xml" target="_blank" rel="noopener">RSS</a>
+      <a href="index.html">3D 首页</a>
+      <a href="https://bai1971.github.io/assignment3/2025106140%E7%99%BD%E5%90%8D%E7%9D%BF/index01.html" target="_blank" rel="noopener">履历成就</a>
+      <a href="https://bai1971.github.io/assignment3/2025106140%E7%99%BD%E5%90%8D%E7%9D%BF/index02.html" target="_blank" rel="noopener">关于我</a>
+      <a href="https://bai1971.github.io/assignment3/2025106140%E7%99%BD%E5%90%8D%E7%9D%BF/index0101.html" target="_blank" rel="noopener">话筒前</a>
     </nav>
-    <div class="tools">
-      <button class="pill" id="toggleFeed" type="button" aria-label="显示或隐藏文章列表">☰ 文章列表</button>
-    </div>
+    <button class="pill" id="shuffle" type="button" aria-label="切换板块">↻ 换个板块</button>
   </header>
 
   <main>
     <!-- 刊头 -->
     <section id="intro">
-      <p class="kicker">BAI MINGRUI'S JOURNAL · 见字如面</p>
-      <h1>写点<em>课堂内外</em>的事。</h1>
-      <p class="lede">一个新闻传播学院学生的博客。选一个分类，右侧的几何雕塑会换一种颜色；拖动画布，可以把整个场景转过来。</p>
+      <p class="kicker">PROFILE / 2025106140 // NORTHWEST UNIVERSITY</p>
+      <h1>白名睿<em>.</em></h1>
+      <p class="pinyin">BAI MINGRUI · XI'AN</p>
+      <p class="lede">西北大学新闻传播学院本科生。爱骑行、羽毛球、健身，也打游戏；
+        舞台上常拿话筒。点下面的板块，右侧的几何雕塑会跟着换颜色。</p>
     </section>
 
-    <!-- 文章流：分类筛选 + 文章列表 -->
-    <section id="feed" aria-label="最新文章">
-      <div class="fhead"><h2>最新文章</h2><span id="count">共 6 篇</span></div>
-      <div id="cats" role="group" aria-label="文章分类"></div>
-      <ul id="postList"></ul>
+    <!-- 四板块面板 -->
+    <section id="panel" aria-label="个人档案板块">
+      <div id="tabs" role="group" aria-label="板块切换"></div>
+      <div id="pbody"></div>
     </section>
 
-    <!-- 选中文章的摘要卡 -->
-    <aside id="detail" aria-label="文章摘要">
-      <p class="kicker" id="dKicker">LATEST · 课程笔记</p>
-      <h2 id="dTitle"></h2>
-      <p id="dExcerpt"></p>
-      <div class="tags" id="dTags"></div>
-      <a class="go" id="dLink" href="#" target="_blank" rel="noopener">阅读全文 →</a>
-    </aside>
+    <!-- 形象照：2D 图片 -->
+    <figure id="portrait">
+      <span class="corner" aria-hidden="true"></span>
+      <img src="images/portrait.png" alt="白名睿的形象照：战术装备风格虚拟形象">
+      <span class="p-label">// AVATAR · ID 2025106140</span>
+      <figcaption>VIRTUAL AVATAR / 虚拟形象</figcaption>
+    </figure>
   </main>
 
-  <p id="hint">按住画布拖动可旋转场景 · ← → 切换分类</p>
+  <p id="hint">按住画布拖动可旋转场景 · ← → 切换板块</p>
   <footer id="foot">
-    <span>© 2026 白名睿 · 西北大学新闻传播学院 · 《新媒体交互设计》作业 2</span>
+    <div id="stats" aria-label="概览数字">
+      <div><b>8<em>场</em></b><span>主持 / 播报 / 现场</span></div>
+      <div><b>4<em>项</em></b><span>国家级、省市级获奖</span></div>
+      <div><b>3<em>个</em></b><span>组织与团队身份</span></div>
+      <div><b>3<em>个</em></b><span>游戏高段位</span></div>
+    </div>
     <a class="cta" href="https://bai1971.github.io/assignment3/" target="_blank" rel="noopener">
-      切换到传统版博客 <span class="arr">→</span></a>
+      切换到传统版主页 <span class="arr">→</span></a>
   </footer>
 
   <script src="vendor/three.min.js"></script>
   <script>
   /* ============================================================
-     数据：分类与文章（与作业 3 的传统博客为同一批内容）
+     数据：四个板块（与作业 3 的静态主页为同一套内容）
      ============================================================ */
-  var BASE3 = 'https://bai1971.github.io/assignment3/2025106140%E7%99%BD%E5%90%8D%E7%9D%BF/';
-  var CATS = [
-    { key: '全部',     ghost: 'JOURNAL', accent: '#f97316', bg: '#17131a', label: '全部文章' },
-    { key: '课程笔记', ghost: 'NOTES',   accent: '#22d3ee', bg: '#0e161c', label: '课堂里的方法与笔记' },
-    { key: '作品手记', ghost: 'WORKS',   accent: '#facc15', bg: '#191509', label: '从想法到成片的过程' },
-    { key: '校园现场', ghost: 'FIELD',   accent: '#e11d48', bg: '#1a0f14', label: '现场、采访与志愿' },
-    { key: '生活随笔', ghost: 'LIFE',    accent: '#a78bfa', bg: '#15121d', label: '整理与复盘' }
-  ];
-  var POSTS = [
-    { file: 'index0106.html', date: '11.16', cat: '课程笔记',
-      title: '用 Three.js 做一个会转的首页',
-      excerpt: '没有模型、没有人物，只有六个漂浮的几何体、一圈发光轨道和随板块切换的四种颜色。记录这个 3D 首页是怎么搭起来的。',
-      tags: ['Three.js', '3D', '前端'] },
-    { file: 'index0105.html', date: '11.15', cat: '作品手记',
-      title: '红黑白三色：一次悬疑演示的设计笔记',
-      excerpt: '从《喜鹊谋杀案》的美学里借了红落日、剪影和倒数彩蛋，做成 8 页横向幻灯片，记一下配色与返工细节。',
-      tags: ['视觉设计', 'PPT', '喜鹊谋杀案'] },
-    { file: 'index0104.html', date: '11.12', cat: '作品手记',
-      title: '第一次让 AI 帮我做完一条视频',
-      excerpt: '装技能包、写「百万剪辑师」提示词、生成草稿、导出成片。中间遇到仓库失效、路径报错，逐个啃下来。',
-      tags: ['红楼梦', '剪映', 'AI 工作流'] },
-    { file: 'index0103.html', date: '11.08', cat: '生活随笔',
-      title: '综合测评整理手记：把一年拆成几张表',
-      excerpt: '创新能力、社会责任、组织管理……每个模块怎么归、证明放哪、材料不齐怎么办，写点实操层面的经验。',
-      tags: ['综合测评', '组织部', '归档'] },
-    { file: 'index0102.html', date: '10.22', cat: '课程笔记',
-      title: '把《共产党宣言》讲成三分钟',
-      excerpt: '一篇读后感，最后被改成了三分钟的口头分享。删掉的字，比留下的多得多。',
-      tags: ['共产党宣言', '课堂分享', '写作'] },
-    { file: 'index0101.html', date: '09.14', cat: '校园现场',
-      title: '推普周那天，我在现场写了一篇校园新闻',
-      excerpt: '上午在活动现场做引导，下午把看到的东西写成一篇消息。从现场记录到成稿，再到给总结报告排版。',
-      tags: ['推普周', '新闻写作', '志愿服务'] }
+  var SECTIONS = [
+    { key: '关于我', ghost: 'ABOUT', accent: '#5ad1e6', bg: '#0b1016',
+      title: '00 / ABOUT ME', html:
+        '<p class="txt">西北大学新闻传播学院本科生，学号 2025106140，长安校区，' +
+        '在院团委组织部待了一年。课表之外的时间基本分给三件事：话筒、运动、游戏。</p>' +
+        '<dl class="kv"><dt>院校</dt><dd>西北大学 · 新闻传播学院</dd>' +
+        '<dt>校区</dt><dd>长安校区</dd>' +
+        '<dt>城市</dt><dd>西安</dd>' +
+        '<dt>组织</dt><dd>院团委组织部（任职满一年）</dd></dl>' },
+    { key: '爱好', ghost: 'HOBBIES', accent: '#7ee0a8', bg: '#0a1512',
+      title: '01 / HOBBIES', html:
+        '<div class="item"><span class="n">01</span><div><b>骑行</b>' +
+        '<span>周末把路线拉长一点，风灌进耳朵的时候脑子最空。</span></div></div>' +
+        '<div class="item"><span class="n">02</span><div><b>羽毛球</b>' +
+        '<span>约得上人就能打一晚上，输赢都算数。</span></div></div>' +
+        '<div class="item"><span class="n">03</span><div><b>健身</b>' +
+        '<span>不追求练得多狠，只把状态维持在能扛事的水平。</span></div></div>' +
+        '<div class="item"><span class="n">04</span><div><b>玩游戏</b>' +
+        '<span>CS2 和三角洲行动，打到段位才算数。</span></div></div>' },
+    { key: '履历成就', ghost: 'RECORD', accent: '#ff8a4c', bg: '#160f0c',
+      title: '02 / HIGHLIGHTS', html:
+        '<div class="item"><span class="n">01</span><div><b>第六届国际大学生配音大赛 · 影视赛道</b>' +
+        '<span>国家级一等奖</span></div></div>' +
+        '<div class="item"><span class="n">02</span><div><b>第九届“广播之声”艺术节 · 西安市级初赛</b>' +
+        '<span>金奖</span></div></div>' +
+        '<div class="item"><span class="n">03</span><div><b>第八届丝路朗诵大会 · 陕西省总展演</b>' +
+        '<span>二等奖</span></div></div>' +
+        '<div class="item"><span class="n">04</span><div><b>西北大学 2026 年毕业音乐会暨第三十六届十佳歌手大赛</b>' +
+        '<span>担任主持 · 共主持 / 播报 / 现场 8 场</span></div></div>' +
+        '<a class="go" href="https://bai1971.github.io/assignment3/2025106140%E7%99%BD%E5%90%8D%E7%9D%BF/index01.html" ' +
+        'target="_blank" rel="noopener">查看全部 18 条 →</a>' },
+    { key: '游戏战绩', ghost: 'GAMING', accent: '#b79cff', bg: '#100d1a',
+      title: '03 / GAMING', html:
+        '<div class="item"><span class="n">01</span><div><b>CS2 · 完美平台</b>' +
+        '<span>段位 S</span></div></div>' +
+        '<div class="item"><span class="n">02</span><div><b>三角洲行动 · S1</b>' +
+        '<span>战场统帅</span></div></div>' +
+        '<div class="item"><span class="n">03</span><div><b>三角洲行动 · S2</b>' +
+        '<span>三角洲巅峰</span></div></div>' +
+        '<p class="txt" style="margin-top:12px">玩游戏也是认真玩，玩到段位才算数。</p>' }
   ];
 
   var $ = function (id) { return document.getElementById(id); };
-  var curCat = 0, curPost = 0, visible = POSTS.slice();
+  var cur = 0;
 
-  /* ---------- 分类按钮 ---------- */
-  $('cats').innerHTML = CATS.map(function (c, i) {
-    return '<button type="button" data-i="' + i + '">' + c.key + '</button>';
+  /* ---------- 板块按钮 ---------- */
+  $('tabs').innerHTML = SECTIONS.map(function (s, i) {
+    return '<button type="button" data-i="' + i + '">' + s.key + '</button>';
   }).join('');
-  $('cats').addEventListener('click', function (e) {
+  $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button');
-    if (b) setCat(parseInt(b.getAttribute('data-i'), 10));
+    if (b) setSec(parseInt(b.getAttribute('data-i'), 10));
   });
-
-  /* ---------- 渲染文章列表 ---------- */
-  function renderList() {
-    $('postList').innerHTML = visible.map(function (p, i) {
-      return '<li data-i="' + i + '"><button type="button">'
-        + '<div class="row"><span class="dt">' + p.date + '</span>'
-        + '<span class="tt">' + p.title + '</span></div>'
-        + '<div class="cc">' + p.cat + ' · ' + p.tags.slice(0, 2).join(' / ') + '</div>'
-        + '</button></li>';
-    }).join('');
-    $('count').textContent = '共 ' + visible.length + ' 篇';
-    Array.prototype.forEach.call($('postList').querySelectorAll('li'), function (li) {
-      li.addEventListener('click', function () { selectPost(parseInt(li.getAttribute('data-i'), 10)); });
-    });
-  }
-
-  /* ---------- 选中文章：更新右侧摘要卡 ---------- */
-  function selectPost(i) {
-    curPost = i;
-    var p = visible[i];
-    $('dKicker').textContent = p.date + ' · ' + p.cat;
-    $('dTitle').textContent = p.title;
-    $('dExcerpt').textContent = p.excerpt;
-    $('dTags').innerHTML = p.tags.map(function (t) { return '<span># ' + t + '</span>'; }).join('');
-    $('dLink').href = BASE3 + p.file;
-    Array.prototype.forEach.call($('postList').querySelectorAll('li'), function (li) {
-      li.classList.toggle('on', parseInt(li.getAttribute('data-i'), 10) === i);
-    });
-    if (window.__pulse) window.__pulse();
-  }
-
-  /* ---------- 切换分类：文案 + 3D 场景配色联动 ---------- */
-  function setCat(i) {
-    curCat = (i + CATS.length) % CATS.length;
-    var c = CATS[curCat];
-    document.documentElement.style.setProperty('--accent', c.accent);
-    document.body.style.background = c.bg;
-    $('ghostTxt').textContent = c.ghost;
-    Array.prototype.forEach.call($('cats').querySelectorAll('button'), function (b) {
-      b.classList.toggle('on', parseInt(b.getAttribute('data-i'), 10) === curCat);
-    });
-    visible = c.key === '全部' ? POSTS.slice() : POSTS.filter(function (p) { return p.cat === c.key; });
-    renderList();
-    selectPost(0);
-    if (window.__setAccent) window.__setAccent(c.accent);
-  }
-
-  /* ---------- 键盘与列表显隐 ---------- */
+  $('shuffle').addEventListener('click', function () { setSec(cur + 1); });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowLeft') setCat(curCat - 1);
-    if (e.key === 'ArrowRight') setCat(curCat + 1);
+    if (e.key === 'ArrowLeft') setSec(cur - 1);
+    if (e.key === 'ArrowRight') setSec(cur + 1);
   });
-  $('toggleFeed').addEventListener('click', function () {
-    var f = $('feed'), d = $('detail'), hidden = f.style.display === 'none';
-    f.style.display = hidden ? '' : 'none';
-    d.style.display = hidden ? '' : 'none';
-    this.textContent = hidden ? '☰ 文章列表' : '◱ 显示文章';
-  });
+
+  /* ---------- 切换板块：文案 + 3D 场景配色联动 ---------- */
+  function setSec(i) {
+    cur = (i + SECTIONS.length) % SECTIONS.length;
+    var s = SECTIONS[cur];
+    document.documentElement.style.setProperty('--accent', s.accent);
+    document.body.style.background = s.bg;
+    $('ghostTxt').textContent = s.ghost;
+    $('pbody').innerHTML = '<p class="p-title">' + s.title + '</p>' + s.html;
+    Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', parseInt(b.getAttribute('data-i'), 10) === cur);
+    });
+    if (window.__setAccent) window.__setAccent(s.accent);
+  }
 
   /* ============================================================
-     Three.js 3D 舞台（几何雕塑 + 漂浮体 + 星尘）
+     Three.js 3D 舞台（几何雕塑 + 漂浮体 + 星尘），无任何人物模型
      ============================================================ */
   var canvas = $('stage');
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
@@ -329,31 +313,30 @@
 
   scene.add(new THREE.AmbientLight(0xffffff, .38));
   var key = new THREE.DirectionalLight(0xffffff, .9); key.position.set(5, 8, 6); scene.add(key);
-  var rim = new THREE.PointLight(0xf97316, 1.7, 40); rim.position.set(-6, 3, -4); scene.add(rim);
+  var rim = new THREE.PointLight(0x5ad1e6, 1.7, 40); rim.position.set(-6, 3, -4); scene.add(rim);
 
-  /* 所有随分类变色的材质统一收集，切换时一次性改写 */
+  /* 所有随板块变色的材质统一收集，切换时一次性改写 */
   var accentMats = [], wireMats = [], emissMats = [];
   function matOf(extra) {
     var m = new THREE.MeshStandardMaterial(Object.assign(
-      { color: 0xf97316, roughness: .35, metalness: .55 }, extra || {}));
+      { color: 0x5ad1e6, roughness: .35, metalness: .55 }, extra || {}));
     accentMats.push(m); return m;
   }
   function wireOf() {
-    var m = new THREE.MeshBasicMaterial({ color: 0xf97316, wireframe: true,
+    var m = new THREE.MeshBasicMaterial({ color: 0x5ad1e6, wireframe: true,
       transparent: true, opacity: .35 });
     wireMats.push(m); return m;
   }
 
-  /* 环绕漂浮几何体 */
+  /* 环绕漂浮几何体：z 推远，避开左右文字面板 */
   var shapes = new THREE.Group(); scene.add(shapes);
-  /* 左侧几何体适当右移并推远，给左上刊头留出干净的文字区 */
   var defs = [
-    [new THREE.IcosahedronGeometry(.9, 0),        [-4.4,  2.9, -3.4], .5],
-    [new THREE.TorusGeometry(.75, .28, 12, 28),   [ 5.8,  3.0, -2.5], .55],
-    [new THREE.OctahedronGeometry(.7, 0),         [ 4.9, -1.6, -1.5], .4],
-    [new THREE.TorusKnotGeometry(.5, .16, 64, 10),[-5.6,  1.4, -4.2], .45],
-    [new THREE.BoxGeometry(.8, .8, .8),           [ 6.4,  .8, -1],    .5],
-    [new THREE.CylinderGeometry(.45, .45, 1.1, 20),[-2.8, 3.8, -4.4], .35]
+    [new THREE.IcosahedronGeometry(.9, 0),        [-3.4,  3.2, -4.0], .5],
+    [new THREE.TorusGeometry(.75, .28, 12, 28),   [ 3.6,  3.4, -4.2], .55],
+    [new THREE.OctahedronGeometry(.7, 0),         [ 4.6, -2.0, -3.0], .4],
+    [new THREE.TorusKnotGeometry(.5, .16, 64, 10),[-4.4,  1.0, -4.6], .45],
+    [new THREE.BoxGeometry(.8, .8, .8),           [ 5.2,  .6, -4.0],  .5],
+    [new THREE.CylinderGeometry(.45, .45, 1.1, 20),[-2.2, 4.2, -5.0],  .35]
   ];
   var solids = [];
   defs.forEach(function (d, k) {
@@ -366,28 +349,24 @@
     shapes.add(solid); solids.push(solid);
   });
 
-  /* 中央展示台 */
-  var podium = new THREE.Group(); podium.position.set(0, -4.1, 0); scene.add(podium);
-  /* 展示台收小、下移并降低不透明度，避免大圆盘压住底部页脚文字 */
-  var disc = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, .22, 64),
-    matOf({ roughness: .25, metalness: .8, transparent: true, opacity: .5 }));
-  podium.add(disc);
-  var ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, .04, 10, 90),
-    matOf({ emissive: 0xf97316, emissiveIntensity: .6 }));
+  /* 中央展示台：只保留一圈细发光环，避免大圆盘压住底部数据条 */
+  var podium = new THREE.Group(); podium.position.set(0, -4.6, 0); scene.add(podium);
+  var ring = new THREE.Mesh(new THREE.TorusGeometry(2.0, .035, 10, 90),
+    matOf({ emissive: 0x5ad1e6, emissiveIntensity: .6 }));
   ring.rotation.x = Math.PI / 2; ring.position.y = .14; podium.add(ring);
 
   /* 中央几何雕塑：核心 + 线框护壳 + 双轨道环 */
   var hero = new THREE.Group(); hero.position.set(0, .55, 0); scene.add(hero);
   var core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05, 0),
-    matOf({ roughness: .3, metalness: .6, emissive: 0xf97316, emissiveIntensity: .22 }));
+    matOf({ roughness: .3, metalness: .6, emissive: 0x5ad1e6, emissiveIntensity: .22 }));
   hero.add(core); emissMats.push(core.material);
   var shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.62, 1), wireOf());
   hero.add(shell);
   var orbitA = new THREE.Mesh(new THREE.TorusGeometry(2.3, .035, 10, 90),
-    matOf({ emissive: 0xf97316, emissiveIntensity: .6, roughness: .3, metalness: .6 }));
+    matOf({ emissive: 0x5ad1e6, emissiveIntensity: .6, roughness: .3, metalness: .6 }));
   orbitA.rotation.x = Math.PI / 2.6; hero.add(orbitA); emissMats.push(orbitA.material);
   var orbitB = new THREE.Mesh(new THREE.TorusGeometry(2.3, .035, 10, 90),
-    matOf({ emissive: 0xf97316, emissiveIntensity: .6, roughness: .3, metalness: .6 }));
+    matOf({ emissive: 0x5ad1e6, emissiveIntensity: .6, roughness: .3, metalness: .6 }));
   orbitB.rotation.set(Math.PI / 2.2, 0, Math.PI / 3); hero.add(orbitB); emissMats.push(orbitB.material);
 
   /* 粒子星尘 */
@@ -403,16 +382,14 @@
     transparent: true, opacity: .55 });
   scene.add(new THREE.Points(starGeo, starMat));
 
-  /* 分类配色联动 + 选文章时的轻微脉冲 */
+  /* 板块配色联动 */
   window.__setAccent = function (hex) {
     var c = new THREE.Color(hex);
-    accentMats.forEach(function (m) { m.color.lerp(c, 1); });
+    accentMats.forEach(function (m) { m.color.copy(c); });
     wireMats.forEach(function (m) { m.color.copy(c); });
     emissMats.forEach(function (m) { m.emissive.copy(c); });
     ring.material.emissive.copy(c); rim.color.copy(c);
   };
-  var pulse = 0;
-  window.__pulse = function () { pulse = 1; };
 
   /* 鼠标：视差 + 拖拽旋转 */
   var mx = 0, my = 0, dragX = 0, dragging = false, lastX = 0;
@@ -435,11 +412,10 @@
       o.position.y = o.userData.base[1] + Math.sin(s * .8 + o.userData.ph) * .28;
     });
     shapes.rotation.y = Math.sin(s * .18) * .28 + dragX;
-    hero.rotation.y = s * .25 + dragX * .5 + pulse * 1.2;
+    hero.rotation.y = s * .25 + dragX * .5;
     core.rotation.x += .006; core.rotation.y += .008;
     shell.rotation.y -= .004; shell.rotation.x = Math.sin(s * .3) * .15;
     hero.position.y = .55 + Math.sin(s * .9) * .15;
-    if (pulse > 0) pulse = Math.max(0, pulse - .02);
     camera.position.x = mx * .9; camera.position.y = 1.2 - my * .5;
     camera.lookAt(0, .4, 0);
     starMat.opacity = .4 + Math.sin(s * 2) * .12;
@@ -450,9 +426,9 @@
   }
   requestAnimationFrame(tick);
 
-  /* 支持 ?s=0..4 指定初始分类，便于逐屏截图核验 */
+  /* 支持 ?s=0..3 指定初始板块，便于逐屏截图核验 */
   var start = parseInt(new URLSearchParams(location.search).get('s') || '0', 10) || 0;
-  setCat(Math.min(Math.max(start, 0), CATS.length - 1));
+  setSec(Math.min(Math.max(start, 0), SECTIONS.length - 1));
   </script>
 </body>
 </html>
