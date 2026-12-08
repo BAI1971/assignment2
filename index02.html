@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!-- ============================================================
+     index02.html —— 《新媒体交互设计》第 2 次作业：个人博客
+     作者：白名睿（2025106140）西北大学新闻传播学院
+     结构：header 导航 → main 主体 → footer 页脚（语义化标签）
+     ============================================================ -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="关于白名睿与「名睿手记」这个博客。">
+  <meta name="author" content="白名睿">
+  <meta property="og:title" content="关于">
+  <meta property="og:description" content="关于白名睿与「名睿手记」这个博客。">
+  <meta property="og:type" content="website">
+  <title>关于 · 名睿手记</title>
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="icon" type="image/png" href="images/logo.png">
+  <link rel="alternate" type="application/rss+xml" title="名睿手记 RSS" href="feed.xml">
+  
+</head>
+<body data-nav="about">
+<header class="site-header">
+  <div class="bar">
+    <a class="brand" href="index.html">
+      <span class="seal">白</span>
+      <span class="txt"><b>名睿手记</b><small>BAI MINGRUI · JOURNAL</small></span>
+    </a>
+    <nav class="site-nav" aria-label="站内导航">
+      <a data-nav="home" href="index.html">首页</a>
+      <a data-nav="archive" href="index01.html">归档</a>
+      <a data-nav="tags" href="index01.html#tags">标签</a>
+      <a data-nav="about" href="index02.html">关于</a>
+    </nav>
+    <div class="header-tools">
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="切换深色模式">&#9790;</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="page-head">
+    <p class="kicker">ABOUT · 关于</p>
+    <h1>关于我</h1>
+    <p>西北大学新闻传播学院本科生，学号 2025106140，长安校区。这里是我写自己的地方：台上的、台下的，都列清楚。</p>
+  </section>
+  <div class="about-grid">
+    <div>
+      <article class="prose" style="padding-top:0;max-width:none">
+        <h2 style="margin-top:0">先自我介绍一下</h2>
+        <p>我是白名睿，西北大学新闻传播学院本科生，在院团委组织部任职满一年。课表之外的时间，基本分给三件事：<strong>话筒、运动、游戏</strong>。</p>
+        <p>话筒那一半，是主持、播报和朗诵：校园舞蹈大赛、校舞会、毕业音乐会暨十佳歌手大赛、团干部素质能力大赛颁奖仪式、峡口红叶季乡村振兴演出，还有校田径运动会的播音员。唐诗主题的两场活动里，朗诵过《唐时明月照我心》，也和播音与主持艺术专业的同学一起现场赏读《唐诗里的西咸》。</p>
+        <p>比赛方面，拿过第六届国际大学生配音大赛影视赛道国家级一等奖、第九届「广播之声」艺术节西安市级初赛金奖、第八届丝路朗诵大会陕西省总展演二等奖，军训时评上了「优秀参训学生」。</p>
+        <p>组织里的一半：齐越社副社长，习语薪悟政治理论学习小组组员兼组长，新闻传播学院第五期青马班成员，西咸融媒新青年团队成员。</p>
+        <blockquote>「该做的事做完，想玩的事玩明白。」</blockquote>
+        <p>剩下的一半分给骑行、羽毛球、健身和游戏——CS2 完美平台打到 S，三角洲行动 S1 战场统帅、S2 三角洲巅峰。</p>
+
+        <h2>这个博客是什么</h2>
+        <p>《新媒体交互设计》第 2 次作业要求做一个个人博客，我就把它做成了写自己的地方：文章流、分类、标签、归档、关于，加一个能切换的暗色模式，另外有 RSS 和站点地图。</p>
+        <p>没有用任何前端框架：语义化 HTML、手写 CSS、原生 JS，全站静态、无追踪脚本。文章封面也是自己用脚本画的。</p>
+
+        <h2>基本信息</h2>
+        <div class="timeline">
+          <div class="item reveal"><p class="when">2025 — 至今</p><h3>西北大学 · 新闻传播学院</h3><p>本科在读，学号 2025106140，长安校区，西安。</p></div>
+          <div class="item reveal"><p class="when">任职满一年</p><h3>院团委组织部</h3><p>会务、材料整理与评奖评优协助一类的工作。</p></div>
+          <div class="item reveal"><p class="when">现在</p><h3>齐越社 · 副社长</h3><p>另有习语薪悟理论学习小组、第五期青马班、西咸融媒新青年团队三处身份。</p></div>
+          <div class="item reveal"><p class="when">2026</p><h3>舞台与赛场</h3><p>八场主持 / 播报 / 朗诵现场，四项获奖荣誉。</p></div>
+        </div>
+
+        <h2>平时在做的几类事</h2>
+        <div class="skills">
+          <div class="skill reveal"><div class="name"><span>主持与活动控场</span><span>八场现场</span></div><div class="bar"><i style="--pct:100%"></i></div></div>
+          <div class="skill reveal"><div class="name"><span>朗诵 / 配音 / 播报</span><span>四项获奖</span></div><div class="bar"><i style="--pct:100%"></i></div></div>
+          <div class="skill reveal"><div class="name"><span>组织与社团工作</span><span>四个身份</span></div><div class="bar"><i style="--pct:100%"></i></div></div>
+          <div class="skill reveal"><div class="name"><span>骑行 / 羽毛球 / 健身</span><span>常态</span></div><div class="bar"><i style="--pct:80%"></i></div></div>
+        </div>
+        <p style="margin-top:30px"><a class="btn solid" href="index.html">← 回去读文章</a> <a class="btn" href="index01.html">看归档</a></p>
+      </article>
+    </div>
+    <aside>
+      <div class="portrait-card">
+        <img src="images/portrait.png" alt="白名睿的形象照">
+        <div class="pc-name">白名睿</div>
+        <p>BAI MINGRUI · 西北大学新闻传播学院<br>2025 级本科生 · 长安校区 · 西安</p>
+      </div>
+      <div class="widget" style="margin-top:22px">
+        <h2>别处也能找到我</h2>
+        <div class="line-list">
+          <a href="https://bai1971.github.io/assignment3/" target="_blank" rel="noopener"><span>作业 3 · 个人主页</span><span>A3</span></a>
+          <a href="https://bai1971.github.io/assignment4/" target="_blank" rel="noopener"><span>悬疑主题演示</span><span>作业 4</span></a>
+          <a href="feed.xml"><span>RSS 订阅</span><span>XML</span></a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <span>© 2026 白名睿 · 西北大学新闻传播学院 · 名睿手记</span>
+    <span><a href="index01.html">文章归档</a> &nbsp;/&nbsp; <a href="feed.xml">RSS 订阅</a> &nbsp;/&nbsp; <a href="https://bai1971.github.io/assignment3/" target="_blank" rel="noopener">作业 3 · 个人主页</a></span>
+  </div>
+</footer>
+<script src="scripts/main.js"></script>
+
+</body>
+</html>

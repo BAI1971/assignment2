@@ -1,436 +1,265 @@
 <!DOCTYPE html>
 <!-- ============================================================
-     index.html —— 《新媒体交互设计》作业 2：3D 交互「个人档案」首页
-     作者：白名睿（2025106140） 西北大学新闻传播学院
-     结构：canvas 3D 舞台 → header 导航 → main（刊头 / 板块面板 / 形象照）→ footer
-     说明：与作业 3 共用同一套自我介绍内容；3D 场景只作视觉氛围，
-           中央为几何雕塑（无任何 3D 人物形象），形象照是 2D 图片；
-           四个板块切换会联动场景配色与背景大字。
+     index.html —— 《新媒体交互设计》第 2 次作业：个人博客
+     作者：白名睿（2025106140）西北大学新闻传播学院
+     结构：header 导航 → main 主体 → footer 页脚（语义化标签）
      ============================================================ -->
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="白名睿的 3D 交互个人档案：形象照、爱好、履历成就与游戏段位，可拖拽旋转的几何场景。">
-<title>白名睿 · 3D 个人档案 | 2025106140</title>
-<style>
-  /* ========== 1. 全局变量与基础 ========== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  :root { --bg: #0b1016; --ink: #eaf2f8; --muted: #93a6b8; --dim: #61778c;
-          --panel: rgba(14,21,30,.88); --line: rgba(140,180,210,.18);
-          --line2: rgba(140,180,210,.34);
-          --accent: #5ad1e6; /* 由 JS 按板块切换 */
-          --mono: "Consolas", "SFMono-Regular", ui-monospace, monospace; }
-  html, body { height: 100%; overflow: hidden; background: var(--bg);
-    font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: var(--ink); }
-  body { transition: background .55s cubic-bezier(.4,0,.2,1); }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  img { display: block; max-width: 100%; }
-
-  /* ========== 2. 3D 舞台与背景大字 ========== */
-  canvas#stage { position: fixed; inset: 0; z-index: 1; display: block; }
-  #ghost { position: fixed; inset: 0; z-index: 2; display: flex;
-    align-items: center; justify-content: center; pointer-events: none; }
-  #ghost span { font-family: Arial Black, Arial, sans-serif; font-weight: 900;
-    font-size: clamp(110px, 15vw, 260px); letter-spacing: .05em; white-space: nowrap;
-    color: rgba(255,255,255,.045); transform: translateY(-6%); }
-
-  /* ========== 3. 顶部导航 ========== */
-  #top { position: fixed; top: 0; left: 0; right: 0; z-index: 10;
-    display: flex; align-items: center; justify-content: space-between; gap: 20px;
-    padding: 20px 40px; }
-  .brand { display: flex; align-items: center; gap: 11px; }
-  .brand .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent);
-    display: grid; place-items: center; font-weight: 900; color: #07131a; font-size: 17px;
-    transition: background .55s; box-shadow: 0 0 22px rgba(90,209,230,.25); }
-  .brand b { display: block; font-size: 14px; letter-spacing: .2em; }
-  .brand small { display: block; font: 10px/1.4 var(--mono); letter-spacing: .2em; color: var(--muted); }
-  #top nav { display: flex; gap: 3px; }
-  #top nav a { color: var(--muted); font-size: 12.5px; letter-spacing: .1em;
-    padding: 8px 13px; border-radius: 999px; }
-  #top nav a:hover { color: var(--ink); background: rgba(255,255,255,.07); text-decoration: none; }
-  .pill { border: 1px solid var(--line2); background: var(--panel); color: var(--ink);
-    border-radius: 999px; padding: 8px 16px; font-size: 12px; letter-spacing: .1em;
-    cursor: pointer; font-family: inherit; }
-  .pill:hover { border-color: var(--accent); color: var(--accent); }
-
-  /* ========== 4. 左上刊头 ========== */
-  #intro { position: fixed; top: 104px; left: 40px; z-index: 7; width: 420px; }
-  #intro .kicker { font: 11px/1.6 var(--mono); letter-spacing: .24em; color: var(--accent);
-    margin-bottom: 14px; }
-  #intro h1 { font-size: clamp(40px, 4.4vw, 62px); line-height: 1.08;
-    letter-spacing: .05em; font-weight: 900; margin-bottom: 8px; }
-  #intro h1 em { font-style: normal; color: var(--accent); }
-  #intro .pinyin { font: 10px/1.6 var(--mono); letter-spacing: .32em; color: var(--dim);
-    margin-bottom: 16px; }
-  #intro .lede { color: var(--muted); font-size: 13.5px; line-height: 1.95;
-    max-width: 390px; text-shadow: 0 2px 12px rgba(0,0,0,.9); }
-
-  /* ========== 5. 板块面板 ========== */
-  #panel { position: fixed; left: 40px; top: 336px; z-index: 7; width: 440px;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-    backdrop-filter: blur(16px); overflow: hidden; }
-  #tabs { display: flex; gap: 4px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
-  #tabs button { flex: 1; border: 1px solid var(--line); background: transparent;
-    color: var(--muted); border-radius: 8px; padding: 8px 4px; font-size: 12px;
-    letter-spacing: .06em; cursor: pointer; font-family: inherit; white-space: nowrap; }
-  #tabs button:hover { color: var(--ink); border-color: var(--line2); }
-  #tabs button.on { background: var(--accent); border-color: var(--accent);
-    color: #07131a; font-weight: 700; }
-  #pbody { padding: 18px 22px 20px; max-height: min(48vh, 430px); overflow-y: auto; }
-  #pbody .p-title { font: 10px/1.5 var(--mono); letter-spacing: .22em;
-    color: var(--accent); margin-bottom: 14px; }
-  #pbody p.txt { font-size: 13px; color: var(--muted); line-height: 1.95; margin-bottom: 10px; }
-  #pbody .kv { display: grid; grid-template-columns: 62px minmax(0,1fr); gap: 6px 10px;
-    font-size: 12px; margin-top: 12px; }
-  #pbody .kv dt { color: var(--dim); }
-  #pbody .kv dd { color: var(--ink); }
-  #pbody .item { display: flex; gap: 12px; align-items: flex-start;
-    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
-  #pbody .item:last-child { border-bottom: 0; }
-  #pbody .item .n { font: 10px/1.6 var(--mono); color: var(--accent); min-width: 20px; }
-  #pbody .item b { display: block; font-size: 13px; font-weight: 700; line-height: 1.5; }
-  #pbody .item span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
-  #pbody .go { display: inline-block; margin-top: 14px; font-size: 12px;
-    letter-spacing: .08em; font-weight: 700; border-bottom: 1px solid var(--accent);
-    padding-bottom: 3px; }
-  #pbody .go:hover { text-decoration: none; opacity: .8; }
-
-  /* ========== 6. 右侧形象照（2D 图片卡片，非 3D 人物） ========== */
-  /* 不透明卡片底隔断 3D 场景，避免几何体/光晕透过透明区干扰人物 */
-  #portrait { position: fixed; right: 40px; top: 128px; z-index: 6; width: 326px; margin: 0;
-    padding: 14px 16px 12px; border: 1px solid var(--line2); border-radius: 14px;
-    isolation: isolate;
-    background: linear-gradient(165deg, rgba(20,31,44,.98), rgba(10,15,21,.99));
-    box-shadow: 0 24px 64px rgba(0,0,0,.6); }
-  #portrait::before { content: ""; position: absolute; inset: 0; border-radius: 14px;
-    pointer-events: none;
-    background: radial-gradient(ellipse at 50% 28%, rgba(90,209,230,.10), transparent 65%); }
-  #portrait::after { content: ""; position: absolute; top: -1px; left: -1px;
-    width: 20px; height: 20px; border: 2px solid var(--accent);
-    border-right: 0; border-bottom: 0; border-radius: 14px 0 0 0; pointer-events: none; }
-  #portrait .corner { position: absolute; bottom: -1px; right: -1px; width: 20px; height: 20px;
-    border: 2px solid var(--accent); border-left: 0; border-top: 0;
-    border-radius: 0 0 14px 0; pointer-events: none; }
-  #portrait img { width: 100%; position: relative; }
-  /* 编号与说明放在图片下方，避免横压在人物脸上 */
-  #portrait .p-label { display: block; margin-top: 8px;
-    font: 10px/1.5 var(--mono); letter-spacing: .12em; color: var(--accent); }
-  #portrait figcaption { display: block; margin-top: 2px;
-    font: 9.5px/1.5 var(--mono); letter-spacing: .18em; color: var(--dim); }
-
-  /* ========== 7. 底部数据条与 CTA ========== */
-  #foot { position: fixed; left: 40px; right: 40px; bottom: 22px; z-index: 9;
-    display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-  #stats { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 12px;
-    overflow: hidden; background: var(--panel); backdrop-filter: blur(12px); }
-  #stats div { padding: 11px 20px; border-right: 1px solid var(--line); }
-  #stats div:last-child { border-right: 0; }
-  #stats b { font: 700 20px/1 var(--mono); color: var(--accent); }
-  #stats b em { font-style: normal; font-size: 11px; color: var(--muted); margin-left: 2px; }
-  #stats span { display: block; font-size: 10.5px; color: var(--muted);
-    letter-spacing: .08em; margin-top: 4px; }
-  #foot .cta { display: inline-flex; align-items: center; gap: 9px; font-size: 13px;
-    font-weight: 700; letter-spacing: .08em; color: var(--ink);
-    text-shadow: 0 2px 10px rgba(0,0,0,.9); }
-  #foot .cta .arr { color: var(--accent); font-size: 19px; }
-  #foot .cta:hover { text-decoration: none; }
-  #hint { position: fixed; right: 40px; bottom: 78px; z-index: 6;
-    font: 10px/1.6 var(--mono); letter-spacing: .12em; color: rgba(234,242,248,.42); }
-
-  /* ========== 8. 响应式 ========== */
-  /* 不做进场淡入：页面加载/无头截图时若停在动画中间，卡片会半透明，
-     导致 3D 几何体透上来、文字发虚。静态呈现更稳。 */
-  @media (max-width: 1120px) {
-    #intro, #panel { width: 360px; }
-    #portrait { width: 280px; right: 24px; }
-    #top { padding: 16px 24px; }
-    #intro, #panel, #foot { left: 24px; }
-    #foot { right: 24px; }
-  }
-  @media (max-width: 860px) {
-    /* 窄屏：面板改成正常文档流，避免固定定位互相压叠 */
-    html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
-    #top { position: relative; padding: 14px 20px; flex-wrap: wrap; }
-    #top nav { order: 3; width: 100%; justify-content: space-between; }
-    #intro, #panel, #portrait, #foot, #hint { position: relative; left: auto; right: auto;
-      top: auto; bottom: auto; width: auto; max-height: none; margin: 0 20px 18px; }
-    #intro { margin-top: 24px; }
-    #panel { max-height: none; }
-    #pbody { max-height: none; }
-    #portrait { max-width: 340px; margin: 0 auto 22px; }
-    #foot { flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: 30px; }
-    #stats { flex-wrap: wrap; }
-    #hint { margin-bottom: 8px; }
-    #ghost span { font-size: 28vw; }
-    canvas#stage { opacity: .30; }
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="白名睿的个人博客：主持与播报现场、获奖荣誉、组织身份、爱好与游戏。">
+  <meta name="author" content="白名睿">
+  <meta property="og:title" content="首页">
+  <meta property="og:description" content="白名睿的个人博客：主持与播报现场、获奖荣誉、组织身份、爱好与游戏。">
+  <meta property="og:type" content="website">
+  <title>首页 · 名睿手记</title>
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="icon" type="image/png" href="images/logo.png">
+  <link rel="alternate" type="application/rss+xml" title="名睿手记 RSS" href="feed.xml">
+  
 </head>
-<body>
-  <!-- Three.js 3D 舞台：中央几何雕塑 / 漂浮几何体 / 粒子星尘，无人物形象 -->
-  <canvas id="stage"></canvas>
-  <div id="ghost"><span id="ghostTxt">ABOUT</span></div>
-
-  <!-- 顶部导航：互通到作业 3 的传统静态主页 -->
-  <header id="top">
-    <div class="brand"><div class="logo">白</div>
-      <div><b>白名睿</b><small>BAI MINGRUI · NWU</small></div></div>
-    <nav aria-label="站内导航">
-      <a href="index.html">3D 首页</a>
-      <a href="https://bai1971.github.io/assignment3/2025106140%E7%99%BD%E5%90%8D%E7%9D%BF/index01.html" target="_blank" rel="noopener">履历成就</a>
-      <a href="https://bai1971.github.io/assignment3/2025106140%E7%99%BD%E5%90%8D%E7%9D%BF/index02.html" target="_blank" rel="noopener">关于我</a>
-      <a href="https://bai1971.github.io/assignment3/2025106140%E7%99%BD%E5%90%8D%E7%9D%BF/index0101.html" target="_blank" rel="noopener">话筒前</a>
+<body data-nav="home">
+<header class="site-header">
+  <div class="bar">
+    <a class="brand" href="index.html">
+      <span class="seal">白</span>
+      <span class="txt"><b>名睿手记</b><small>BAI MINGRUI · JOURNAL</small></span>
+    </a>
+    <nav class="site-nav" aria-label="站内导航">
+      <a data-nav="home" href="index.html">首页</a>
+      <a data-nav="archive" href="index01.html">归档</a>
+      <a data-nav="tags" href="index01.html#tags">标签</a>
+      <a data-nav="about" href="index02.html">关于</a>
     </nav>
-    <button class="pill" id="shuffle" type="button" aria-label="切换板块">↻ 换个板块</button>
-  </header>
-
-  <main>
-    <!-- 刊头 -->
-    <section id="intro">
-      <p class="kicker">PROFILE / 2025106140 // NORTHWEST UNIVERSITY</p>
-      <h1>白名睿<em>.</em></h1>
-      <p class="pinyin">BAI MINGRUI · XI'AN</p>
-      <p class="lede">西北大学新闻传播学院本科生。爱骑行、羽毛球、健身，也打游戏；
-        舞台上常拿话筒。点下面的板块，右侧的几何雕塑会跟着换颜色。</p>
-    </section>
-
-    <!-- 四板块面板 -->
-    <section id="panel" aria-label="个人档案板块">
-      <div id="tabs" role="group" aria-label="板块切换"></div>
-      <div id="pbody"></div>
-    </section>
-
-    <!-- 形象照：2D 图片 -->
-    <figure id="portrait">
-      <span class="corner" aria-hidden="true"></span>
-      <img src="images/portrait.png" alt="白名睿的形象照：战术装备风格虚拟形象">
-      <span class="p-label">// AVATAR · ID 2025106140</span>
-      <figcaption>VIRTUAL AVATAR / 虚拟形象</figcaption>
-    </figure>
-  </main>
-
-  <p id="hint">按住画布拖动可旋转场景 · ← → 切换板块</p>
-  <footer id="foot">
-    <div id="stats" aria-label="概览数字">
-      <div><b>8<em>场</em></b><span>主持 / 播报 / 现场</span></div>
-      <div><b>4<em>项</em></b><span>国家级、省市级获奖</span></div>
-      <div><b>4<em>个</em></b><span>组织与团队身份</span></div>
-      <div><b>3<em>个</em></b><span>游戏高段位</span></div>
+    <div class="header-tools">
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="切换深色模式">&#9790;</button>
     </div>
-    <a class="cta" href="https://bai1971.github.io/assignment3/" target="_blank" rel="noopener">
-      切换到传统版主页 <span class="arr">→</span></a>
-  </footer>
+  </div>
+</header>
 
-  <script src="vendor/three.min.js"></script>
-  <script>
-  /* ============================================================
-     数据：四个板块（与作业 3 的静态主页为同一套内容）
-     ============================================================ */
-  var SECTIONS = [
-    { key: '关于我', ghost: 'ABOUT', accent: '#5ad1e6', bg: '#0b1016',
-      title: '00 / ABOUT ME', html:
-        '<p class="txt">西北大学新闻传播学院本科生，学号 2025106140，长安校区，' +
-        '在院团委组织部待了一年。课表之外的时间基本分给三件事：话筒、运动、游戏。</p>' +
-        '<dl class="kv"><dt>院校</dt><dd>西北大学 · 新闻传播学院</dd>' +
-        '<dt>校区</dt><dd>长安校区</dd>' +
-        '<dt>城市</dt><dd>西安</dd>' +
-        '<dt>组织</dt><dd>院团委组织部（任职满一年） · 齐越社副社长</dd></dl>' },
-    { key: '爱好', ghost: 'HOBBIES', accent: '#7ee0a8', bg: '#0a1512',
-      title: '01 / HOBBIES', html:
-        '<div class="item"><span class="n">01</span><div><b>骑行</b>' +
-        '<span>周末把路线拉长一点，风灌进耳朵的时候脑子最空。</span></div></div>' +
-        '<div class="item"><span class="n">02</span><div><b>羽毛球</b>' +
-        '<span>约得上人就能打一晚上，输赢都算数。</span></div></div>' +
-        '<div class="item"><span class="n">03</span><div><b>健身</b>' +
-        '<span>不追求练得多狠，只把状态维持在能扛事的水平。</span></div></div>' +
-        '<div class="item"><span class="n">04</span><div><b>玩游戏</b>' +
-        '<span>CS2 和三角洲行动，打到段位才算数。</span></div></div>' },
-    { key: '履历成就', ghost: 'RECORD', accent: '#ff8a4c', bg: '#160f0c',
-      title: '02 / HIGHLIGHTS', html:
-        '<div class="item"><span class="n">01</span><div><b>第六届国际大学生配音大赛 · 影视赛道</b>' +
-        '<span>国家级一等奖</span></div></div>' +
-        '<div class="item"><span class="n">02</span><div><b>第九届“广播之声”艺术节 · 西安市级初赛</b>' +
-        '<span>金奖</span></div></div>' +
-        '<div class="item"><span class="n">03</span><div><b>第八届丝路朗诵大会 · 陕西省总展演</b>' +
-        '<span>二等奖</span></div></div>' +
-        '<div class="item"><span class="n">04</span><div><b>西北大学 2026 年毕业音乐会暨第三十六届十佳歌手大赛</b>' +
-        '<span>担任主持 · 共主持 / 播报 / 现场 8 场</span></div></div>' +
-        '<div class="item"><span class="n">05</span><div><b>齐越社</b>' +
-        '<span>副社长 · 组织与团队身份</span></div></div>' +
-        '<a class="go" href="https://bai1971.github.io/assignment3/2025106140%E7%99%BD%E5%90%8D%E7%9D%BF/index01.html" ' +
-        'target="_blank" rel="noopener">查看全部 19 条 →</a>' },
-    { key: '游戏战绩', ghost: 'GAMING', accent: '#b79cff', bg: '#100d1a',
-      title: '03 / GAMING', html:
-        '<div class="item"><span class="n">01</span><div><b>CS2 · 完美平台</b>' +
-        '<span>段位 S</span></div></div>' +
-        '<div class="item"><span class="n">02</span><div><b>三角洲行动 · S1</b>' +
-        '<span>战场统帅</span></div></div>' +
-        '<div class="item"><span class="n">03</span><div><b>三角洲行动 · S2</b>' +
-        '<span>三角洲巅峰</span></div></div>' +
-        '<p class="txt" style="margin-top:12px">玩游戏也是认真玩，玩到段位才算数。</p>' }
-  ];
+<main>
+  <!-- 博客刊头：站名 + 一句话简介 + 统计 -->
+  <section class="masthead">
+    <div class="wrap">
+      <p class="kicker">BAI MINGRUI'S JOURNAL · 名睿手记</p>
+      <h1>把做过的<em>事</em>，写清楚。</h1>
+      <p class="lede">我是白名睿，西北大学新闻传播学院本科生，院团委组织部、齐越社副社长。这里不堆简历，只写文章：站过的台、拿到的奖、所在的组织，还有不上台的时候在做什么。都是真事。</p>
+      <div class="stats">
+        <div><b>8</b><span>篇文章</span></div>
+        <div><b>4</b><span>个分类</span></div>
+        <div><b>21</b><span>个标签</span></div>
+        <div><b>2026</b><span>持续更新</span></div>
+      </div>
+    </div>
+  </section>
 
-  var $ = function (id) { return document.getElementById(id); };
-  var cur = 0;
+  <!-- 主体：左侧文章流 + 右侧侧栏 -->
+  <div class="wrap layout">
+    <div class="stream">
+      <div class="stream-head">
+        <h2>最新文章</h2>
+        <span class="tip" id="filterTip">共 8 篇文章</span>
+      </div>
+      <div id="postList">
+      <article class="post-card featured reveal" data-tags="主持|校园|舞台|复盘" data-cat="舞台现场">
+        <span class="pin">置顶 · LATEST</span>
+        <div>
+          <div class="meta">
+            <span class="cat">舞台现场</span>
+            <span>2026 年 12 月 8 日</span>
+            <span>· 约 5 分钟</span>
+          </div>
+          <h3><a href="index0108.html">站在台上：我主持过的八场活动</a></h3>
+          <p class="excerpt">西北大学第九届校园舞蹈大赛、第十届校舞会、2026 年毕业音乐会暨第三十六届十佳歌手大赛、第七届陕西学校团干部素质能力大赛颁奖仪式、峡口红叶观赏季文艺演出……八场，我都在话筒前。</p>
+          <div class="foot">
+            <div class="tags"><a class="tag" href="index01.html#tags" data-filter-tag="主持"># 主持</a><a class="tag" href="index01.html#tags" data-filter-tag="校园"># 校园</a><a class="tag" href="index01.html#tags" data-filter-tag="舞台"># 舞台</a></div>
+            <a class="readmore" href="index0108.html">阅读全文 →</a>
+          </div>
+        </div>
+        <a class="thumb" href="index0108.html" aria-label="站在台上：我主持过的八场活动 封面">
+          <img src="images/cover-08.jpg" alt="站在台上：我主持过的八场活动 文章封面" loading="lazy">
+        </a>
+      </article>
+      <article class="post-card  reveal" data-tags="朗诵|唐诗|研讨会|舞台" data-cat="舞台现场">
+        
+        <div>
+          <div class="meta">
+            <span class="cat">舞台现场</span>
+            <span>2026 年 12 月 6 日</span>
+            <span>· 约 4 分钟</span>
+          </div>
+          <h3><a href="index0107.html">把《唐时明月照我心》念给全场听</a></h3>
+          <p class="excerpt">同一支话筒，主持要控场，播报要准确，朗诵要的是气韵。唐诗的句子短、留白多，反而最考验停顿。</p>
+          <div class="foot">
+            <div class="tags"><a class="tag" href="index01.html#tags" data-filter-tag="朗诵"># 朗诵</a><a class="tag" href="index01.html#tags" data-filter-tag="唐诗"># 唐诗</a><a class="tag" href="index01.html#tags" data-filter-tag="研讨会"># 研讨会</a></div>
+            <a class="readmore" href="index0107.html">阅读全文 →</a>
+          </div>
+        </div>
+        <a class="thumb" href="index0107.html" aria-label="把《唐时明月照我心》念给全场听 封面">
+          <img src="images/cover-07.jpg" alt="把《唐时明月照我心》念给全场听 文章封面" loading="lazy">
+        </a>
+      </article>
+      <article class="post-card  reveal" data-tags="唐诗|西咸新区|赏读|实践" data-cat="舞台现场">
+        
+        <div>
+          <div class="meta">
+            <span class="cat">舞台现场</span>
+            <span>2026 年 12 月 4 日</span>
+            <span>· 约 4 分钟</span>
+          </div>
+          <h3><a href="index0106.html">在西咸，和播音班同学一起读《唐诗里的西咸》</a></h3>
+          <p class="excerpt">一个人朗诵和一群人赏读，是两种完全不同的现场。这次不是我一个人站在话筒前。</p>
+          <div class="foot">
+            <div class="tags"><a class="tag" href="index01.html#tags" data-filter-tag="唐诗"># 唐诗</a><a class="tag" href="index01.html#tags" data-filter-tag="西咸新区"># 西咸新区</a><a class="tag" href="index01.html#tags" data-filter-tag="赏读"># 赏读</a></div>
+            <a class="readmore" href="index0106.html">阅读全文 →</a>
+          </div>
+        </div>
+        <a class="thumb" href="index0106.html" aria-label="在西咸，和播音班同学一起读《唐诗里的西咸》 封面">
+          <img src="images/cover-06.jpg" alt="在西咸，和播音班同学一起读《唐诗里的西咸》 文章封面" loading="lazy">
+        </a>
+      </article>
+      <article class="post-card  reveal" data-tags="播报|运动会|播音员|校园" data-cat="舞台现场">
+        
+        <div>
+          <div class="meta">
+            <span class="cat">舞台现场</span>
+            <span>2026 年 11 月 28 日</span>
+            <span>· 约 4 分钟</span>
+          </div>
+          <h3><a href="index0105.html">运动会播音员：项目、成绩与通知</a></h3>
+          <p class="excerpt">不用露面，只有声音。但三类信息的播法并不一样：项目要清楚、成绩要准、通知要让人听完知道该做什么。</p>
+          <div class="foot">
+            <div class="tags"><a class="tag" href="index01.html#tags" data-filter-tag="播报"># 播报</a><a class="tag" href="index01.html#tags" data-filter-tag="运动会"># 运动会</a><a class="tag" href="index01.html#tags" data-filter-tag="播音员"># 播音员</a></div>
+            <a class="readmore" href="index0105.html">阅读全文 →</a>
+          </div>
+        </div>
+        <a class="thumb" href="index0105.html" aria-label="运动会播音员：项目、成绩与通知 封面">
+          <img src="images/cover-05.jpg" alt="运动会播音员：项目、成绩与通知 文章封面" loading="lazy">
+        </a>
+      </article>
+      <article class="post-card  reveal" data-tags="配音|国家级一等奖|获奖|声音" data-cat="获奖荣誉">
+        
+        <div>
+          <div class="meta">
+            <span class="cat">获奖荣誉</span>
+            <span>2026 年 11 月 20 日</span>
+            <span>· 约 4 分钟</span>
+          </div>
+          <h3><a href="index0104.html">配音大赛国一之后，我记住的三件事</a></h3>
+          <p class="excerpt">第六届国际大学生配音大赛影视赛道国家级一等奖。写写这个奖，以及声音这件事上我后来一直沿用的三个标准。</p>
+          <div class="foot">
+            <div class="tags"><a class="tag" href="index01.html#tags" data-filter-tag="配音"># 配音</a><a class="tag" href="index01.html#tags" data-filter-tag="国家级一等奖"># 国家级一等奖</a><a class="tag" href="index01.html#tags" data-filter-tag="获奖"># 获奖</a></div>
+            <a class="readmore" href="index0104.html">阅读全文 →</a>
+          </div>
+        </div>
+        <a class="thumb" href="index0104.html" aria-label="配音大赛国一之后，我记住的三件事 封面">
+          <img src="images/cover-04.jpg" alt="配音大赛国一之后，我记住的三件事 文章封面" loading="lazy">
+        </a>
+      </article>
+      <article class="post-card  reveal" data-tags="朗诵|获奖|金奖|丝路" data-cat="获奖荣誉">
+        
+        <div>
+          <div class="meta">
+            <span class="cat">获奖荣誉</span>
+            <span>2026 年 11 月 12 日</span>
+            <span>· 约 4 分钟</span>
+          </div>
+          <h3><a href="index0103.html">三张证书：广播之声、丝路朗诵与军训</a></h3>
+          <p class="excerpt">第九届「广播之声」艺术节西安市级初赛金奖、第八届丝路朗诵大会陕西省总展演二等奖、2025 年学生军训「优秀参训学生」荣誉称号。</p>
+          <div class="foot">
+            <div class="tags"><a class="tag" href="index01.html#tags" data-filter-tag="朗诵"># 朗诵</a><a class="tag" href="index01.html#tags" data-filter-tag="获奖"># 获奖</a><a class="tag" href="index01.html#tags" data-filter-tag="金奖"># 金奖</a></div>
+            <a class="readmore" href="index0103.html">阅读全文 →</a>
+          </div>
+        </div>
+        <a class="thumb" href="index0103.html" aria-label="三张证书：广播之声、丝路朗诵与军训 封面">
+          <img src="images/cover-03.jpg" alt="三张证书：广播之声、丝路朗诵与军训 文章封面" loading="lazy">
+        </a>
+      </article>
+      <article class="post-card  reveal" data-tags="齐越社|青马班|习语薪悟|组织部" data-cat="组织身份">
+        
+        <div>
+          <div class="meta">
+            <span class="cat">组织身份</span>
+            <span>2026 年 10 月 26 日</span>
+            <span>· 约 4 分钟</span>
+          </div>
+          <h3><a href="index0102.html">齐越社副社长，和另外三个身份</a></h3>
+          <p class="excerpt">除了话筒前，剩下的一半时间在组织里：齐越社副社长、习语薪悟政治理论学习小组组员兼组长、新闻传播学院第五期青马班成员、西咸融媒新青年团队成员。</p>
+          <div class="foot">
+            <div class="tags"><a class="tag" href="index01.html#tags" data-filter-tag="齐越社"># 齐越社</a><a class="tag" href="index01.html#tags" data-filter-tag="青马班"># 青马班</a><a class="tag" href="index01.html#tags" data-filter-tag="习语薪悟"># 习语薪悟</a></div>
+            <a class="readmore" href="index0102.html">阅读全文 →</a>
+          </div>
+        </div>
+        <a class="thumb" href="index0102.html" aria-label="齐越社副社长，和另外三个身份 封面">
+          <img src="images/cover-02.jpg" alt="齐越社副社长，和另外三个身份 文章封面" loading="lazy">
+        </a>
+      </article>
+      <article class="post-card  reveal" data-tags="骑行|羽毛球|健身|CS2|三角洲行动" data-cat="爱好与游戏">
+        
+        <div>
+          <div class="meta">
+            <span class="cat">爱好与游戏</span>
+            <span>2026 年 10 月 18 日</span>
+            <span>· 约 4 分钟</span>
+          </div>
+          <h3><a href="index0101.html">不下场的时候：骑行、羽毛球、健身房和两款游戏</a></h3>
+          <p class="excerpt">骑行、羽毛球、健身、玩游戏。游戏里也认真打：CS2 完美平台 S，三角洲行动 S1 战场统帅、S2 三角洲巅峰。</p>
+          <div class="foot">
+            <div class="tags"><a class="tag" href="index01.html#tags" data-filter-tag="骑行"># 骑行</a><a class="tag" href="index01.html#tags" data-filter-tag="羽毛球"># 羽毛球</a><a class="tag" href="index01.html#tags" data-filter-tag="健身"># 健身</a></div>
+            <a class="readmore" href="index0101.html">阅读全文 →</a>
+          </div>
+        </div>
+        <a class="thumb" href="index0101.html" aria-label="不下场的时候：骑行、羽毛球、健身房和两款游戏 封面">
+          <img src="images/cover-01.jpg" alt="不下场的时候：骑行、羽毛球、健身房和两款游戏 文章封面" loading="lazy">
+        </a>
+      </article>
+      </div>
+      <p style="margin-top:8px;text-align:center"><a class="btn" href="index01.html">查看全部归档 →</a></p>
+    </div>
+      <aside class="sidebar" aria-label="博客侧栏">
+        <!-- 关于作者小卡 -->
+        <section class="widget">
+          <h2>关于我</h2>
+          <div class="portrait-card">
+            <img src="images/portrait.png" alt="白名睿的形象照">
+            <p><b>白名睿</b><br><span>西北大学新闻传播学院本科生<br>院团委组织部 · 齐越社副社长</span></p>
+          </div>
+          <p>写舞台、写获奖、写组织里的事，也写骑行、羽毛球和游戏段位。</p>
+          <p style="margin-top:12px"><a href="index02.html">了解更多 →</a></p>
+        </section>
+        <!-- 分类 -->
+        <section class="widget">
+          <h2>分类</h2>
+          <div class="line-list"><a href="index01.html?cat=舞台现场"><span>舞台现场</span><span>4 篇</span></a><a href="index01.html?cat=获奖荣誉"><span>获奖荣誉</span><span>2 篇</span></a><a href="index01.html?cat=组织身份"><span>组织身份</span><span>1 篇</span></a><a href="index01.html?cat=爱好与游戏"><span>爱好与游戏</span><span>1 篇</span></a></div>
+        </section>
+        <!-- 标签云（点击可在首页筛选文章） -->
+        <section class="widget" id="tags">
+          <h2>标签</h2>
+          <div class="tag-cloud"><button class="tag" data-filter-tag="主持"># 主持</button><button class="tag" data-filter-tag="播报"># 播报</button><button class="tag" data-filter-tag="朗诵"># 朗诵</button><button class="tag" data-filter-tag="配音"># 配音</button><button class="tag" data-filter-tag="唐诗"># 唐诗</button><button class="tag" data-filter-tag="舞台"># 舞台</button><button class="tag" data-filter-tag="校园"># 校园</button><button class="tag" data-filter-tag="运动会"># 运动会</button><button class="tag" data-filter-tag="西咸新区"># 西咸新区</button><button class="tag" data-filter-tag="获奖"># 获奖</button><button class="tag" data-filter-tag="国家级一等奖"># 国家级一等奖</button><button class="tag" data-filter-tag="丝路"># 丝路</button><button class="tag" data-filter-tag="齐越社"># 齐越社</button><button class="tag" data-filter-tag="青马班"># 青马班</button></div>
+        </section>
+        <!-- 按月归档 -->
+        <section class="widget">
+          <h2>归档</h2>
+          <div class="line-list"><a href="index01.html"><span>2026 年 12 月</span><span>3 篇</span></a><a href="index01.html"><span>2026 年 11 月</span><span>3 篇</span></a><a href="index01.html"><span>2026 年 10 月</span><span>2 篇</span></a></div>
+        </section>
+        <!-- 订阅 -->
+        <section class="widget">
+          <h2>订阅</h2>
+          <p>用 RSS 阅读器订阅，更新会自动送达。本站纯静态手写，无追踪脚本。</p>
+          <a class="rss-link" href="feed.xml">feed.xml →</a>
+        </section>
+      </aside>
+  </div>
+</main>
 
-  /* ---------- 板块按钮 ---------- */
-  $('tabs').innerHTML = SECTIONS.map(function (s, i) {
-    return '<button type="button" data-i="' + i + '">' + s.key + '</button>';
-  }).join('');
-  $('tabs').addEventListener('click', function (e) {
-    var b = e.target.closest('button');
-    if (b) setSec(parseInt(b.getAttribute('data-i'), 10));
-  });
-  $('shuffle').addEventListener('click', function () { setSec(cur + 1); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowLeft') setSec(cur - 1);
-    if (e.key === 'ArrowRight') setSec(cur + 1);
-  });
+<footer class="site-footer">
+  <div class="inner">
+    <span>© 2026 白名睿 · 西北大学新闻传播学院 · 名睿手记</span>
+    <span><a href="index01.html">文章归档</a> &nbsp;/&nbsp; <a href="feed.xml">RSS 订阅</a> &nbsp;/&nbsp; <a href="https://bai1971.github.io/assignment3/" target="_blank" rel="noopener">作业 3 · 个人主页</a></span>
+  </div>
+</footer>
+<script src="scripts/main.js"></script>
 
-  /* ---------- 切换板块：文案 + 3D 场景配色联动 ---------- */
-  function setSec(i) {
-    cur = (i + SECTIONS.length) % SECTIONS.length;
-    var s = SECTIONS[cur];
-    document.documentElement.style.setProperty('--accent', s.accent);
-    document.body.style.background = s.bg;
-    $('ghostTxt').textContent = s.ghost;
-    $('pbody').innerHTML = '<p class="p-title">' + s.title + '</p>' + s.html;
-    Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (b) {
-      b.classList.toggle('on', parseInt(b.getAttribute('data-i'), 10) === cur);
-    });
-    if (window.__setAccent) window.__setAccent(s.accent);
-  }
-
-  /* ============================================================
-     Three.js 3D 舞台（几何雕塑 + 漂浮体 + 星尘），无任何人物模型
-     ============================================================ */
-  var canvas = $('stage');
-  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  var scene = new THREE.Scene();
-  var camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, .1, 100);
-  camera.position.set(0, 1.2, 9);
-
-  scene.add(new THREE.AmbientLight(0xffffff, .38));
-  var key = new THREE.DirectionalLight(0xffffff, .9); key.position.set(5, 8, 6); scene.add(key);
-  var rim = new THREE.PointLight(0x5ad1e6, 1.7, 40); rim.position.set(-6, 3, -4); scene.add(rim);
-
-  /* 所有随板块变色的材质统一收集，切换时一次性改写 */
-  var accentMats = [], wireMats = [], emissMats = [];
-  function matOf(extra) {
-    var m = new THREE.MeshStandardMaterial(Object.assign(
-      { color: 0x5ad1e6, roughness: .35, metalness: .55 }, extra || {}));
-    accentMats.push(m); return m;
-  }
-  function wireOf() {
-    var m = new THREE.MeshBasicMaterial({ color: 0x5ad1e6, wireframe: true,
-      transparent: true, opacity: .35 });
-    wireMats.push(m); return m;
-  }
-
-  /* 环绕漂浮几何体：z 推远，避开左右文字面板 */
-  var shapes = new THREE.Group(); scene.add(shapes);
-  var defs = [
-    [new THREE.IcosahedronGeometry(.9, 0),        [-3.4,  3.2, -4.0], .5],
-    [new THREE.TorusGeometry(.75, .28, 12, 28),   [ 3.6,  3.4, -4.2], .55],
-    [new THREE.OctahedronGeometry(.7, 0),         [ 4.6, -2.0, -3.0], .4],
-    [new THREE.TorusKnotGeometry(.5, .16, 64, 10),[-4.4,  1.0, -4.6], .45],
-    [new THREE.BoxGeometry(.8, .8, .8),           [ 5.2,  .6, -4.0],  .5],
-    [new THREE.CylinderGeometry(.45, .45, 1.1, 20),[-2.2, 4.2, -5.0],  .35]
-  ];
-  var solids = [];
-  defs.forEach(function (d, k) {
-    var solid = new THREE.Mesh(d[0], matOf({ metalness: k % 2 ? .7 : .3 }));
-    solid.position.set.apply(solid.position, d[1]);
-    solid.rotation.set(Math.random() * 3, Math.random() * 3, 0);
-    var wire = new THREE.Mesh(d[0], wireOf()); wire.scale.setScalar(1.28);
-    solid.add(wire);
-    solid.userData = { base: d[1].slice(), ph: Math.random() * 6.28, w: d[2] };
-    shapes.add(solid); solids.push(solid);
-  });
-
-  /* 中央展示台：只保留一圈细发光环，避免大圆盘压住底部数据条 */
-  var podium = new THREE.Group(); podium.position.set(0, -4.6, 0); scene.add(podium);
-  var ring = new THREE.Mesh(new THREE.TorusGeometry(2.0, .035, 10, 90),
-    matOf({ emissive: 0x5ad1e6, emissiveIntensity: .6 }));
-  ring.rotation.x = Math.PI / 2; ring.position.y = .14; podium.add(ring);
-
-  /* 中央几何雕塑：核心 + 线框护壳 + 双轨道环 */
-  var hero = new THREE.Group(); hero.position.set(0, .55, 0); scene.add(hero);
-  var core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05, 0),
-    matOf({ roughness: .3, metalness: .6, emissive: 0x5ad1e6, emissiveIntensity: .22 }));
-  hero.add(core); emissMats.push(core.material);
-  var shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.62, 1), wireOf());
-  hero.add(shell);
-  var orbitA = new THREE.Mesh(new THREE.TorusGeometry(2.3, .035, 10, 90),
-    matOf({ emissive: 0x5ad1e6, emissiveIntensity: .6, roughness: .3, metalness: .6 }));
-  orbitA.rotation.x = Math.PI / 2.6; hero.add(orbitA); emissMats.push(orbitA.material);
-  var orbitB = new THREE.Mesh(new THREE.TorusGeometry(2.3, .035, 10, 90),
-    matOf({ emissive: 0x5ad1e6, emissiveIntensity: .6, roughness: .3, metalness: .6 }));
-  orbitB.rotation.set(Math.PI / 2.2, 0, Math.PI / 3); hero.add(orbitB); emissMats.push(orbitB.material);
-
-  /* 粒子星尘 */
-  var N = 500, pos = new Float32Array(N * 3);
-  for (var i = 0; i < N; i++) {
-    pos[i * 3] = (Math.random() - .5) * 26;
-    pos[i * 3 + 1] = (Math.random() - .5) * 14;
-    pos[i * 3 + 2] = (Math.random() - .5) * 16 - 2;
-  }
-  var starGeo = new THREE.BufferGeometry();
-  starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  var starMat = new THREE.PointsMaterial({ color: 0xffffff, size: .045,
-    transparent: true, opacity: .55 });
-  scene.add(new THREE.Points(starGeo, starMat));
-
-  /* 板块配色联动 */
-  window.__setAccent = function (hex) {
-    var c = new THREE.Color(hex);
-    accentMats.forEach(function (m) { m.color.copy(c); });
-    wireMats.forEach(function (m) { m.color.copy(c); });
-    emissMats.forEach(function (m) { m.emissive.copy(c); });
-    ring.material.emissive.copy(c); rim.color.copy(c);
-  };
-
-  /* 鼠标：视差 + 拖拽旋转 */
-  var mx = 0, my = 0, dragX = 0, dragging = false, lastX = 0;
-  window.addEventListener('pointermove', function (e) {
-    mx = (e.clientX / window.innerWidth - .5) * 2;
-    my = (e.clientY / window.innerHeight - .5) * 2;
-    if (dragging) { dragX += (e.clientX - lastX) * .006; lastX = e.clientX; }
-  });
-  window.addEventListener('pointerdown', function (e) {
-    if (e.target === canvas) { dragging = true; lastX = e.clientX; }
-  });
-  window.addEventListener('pointerup', function () { dragging = false; });
-
-  function tick(t) {
-    requestAnimationFrame(tick);
-    var s = t / 1000;
-    solids.forEach(function (o) {
-      o.rotation.x += .004 * o.userData.w * 3;
-      o.rotation.y += .005 * o.userData.w * 3;
-      o.position.y = o.userData.base[1] + Math.sin(s * .8 + o.userData.ph) * .28;
-    });
-    shapes.rotation.y = Math.sin(s * .18) * .28 + dragX;
-    hero.rotation.y = s * .25 + dragX * .5;
-    core.rotation.x += .006; core.rotation.y += .008;
-    shell.rotation.y -= .004; shell.rotation.x = Math.sin(s * .3) * .15;
-    hero.position.y = .55 + Math.sin(s * .9) * .15;
-    camera.position.x = mx * .9; camera.position.y = 1.2 - my * .5;
-    camera.lookAt(0, .4, 0);
-    starMat.opacity = .4 + Math.sin(s * 2) * .12;
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
-  }
-  requestAnimationFrame(tick);
-
-  /* 支持 ?s=0..3 指定初始板块，便于逐屏截图核验 */
-  var start = parseInt(new URLSearchParams(location.search).get('s') || '0', 10) || 0;
-  setSec(Math.min(Math.max(start, 0), SECTIONS.length - 1));
-  </script>
 </body>
 </html>
